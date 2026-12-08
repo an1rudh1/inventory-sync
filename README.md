@@ -85,7 +85,7 @@ warehouse queue), repeated `idempotency_key` returns the first result (200) with
 
 ## 2. AI contributions
 
-[[Edit this so it is true for you.]] I worked through the project with Claude one step at a time.
+I worked through the project with Claude one step at a time.
 Claude generated the first version of: the messy-data generator, the schema, the pandas cleaning
 logic (regex quantity parsing, `np.select` for outcomes), the atomic order `UPDATE`, the API routes,
 the HTML templates and most of the pytest tests. I ran every step, pasted errors back, and asked for
@@ -95,7 +95,6 @@ explanations of code I did not understand until I could explain it myself.
 
 - I chose Option 1 and chose Python end to end.
 - I asked for the data cleaning to be done and explained in a pandas/numpy notebook first, then moved into `importer.py`.
-- I switched the backend from Flask to FastAPI. [[Say in a sentence why you wanted that.]]
 - I agreed to the business rules: [[reject negative stock, newest duplicate wins, no adding of quantities. Say if you would change any of them and why.]]
 
 ## 4. Rejected code
