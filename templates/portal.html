@@ -1,0 +1,125 @@
+{% extends "base.html" %} {% block title %}Buyer portal{% endblock %} {% block
+content %}
+<h2 class="mb-3">Buyer portal</h2>
+
+<div class="row">
+  <div class="col-md-7 mb-4">
+    <input
+      id="search"
+      class="form-control mb-3"
+      placeholder="Search by SKU or name, e.g. bolt or HW-1001"
+    />
+    <table class="table table-hover bg-white">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Item</th>
+          <th>In stock</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="items"></tbody>
+    </table>
+  </div>
+
+  <div class="col-md-5 mb-4">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Place an order</h5>
+        <label class="form-label">Buyer ID</label>
+        <input id="buyer" class="form-control mb-2" value="buyer-1" />
+        <label class="form-label">SKU</label>
+        <input id="sku" class="form-control mb-2" />
+        <label class="form-label">Quantity</label>
+        <input id="qty" class="form-control mb-3" value="1" />
+        <button id="order-btn" class="btn btn-success">Order</button>
+        <div id="order-result" class="mt-3"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  async function loadItems() {
+    const text = document.getElementById("search").value;
+    const res = await fetch("/api/items?q=" + encodeURIComponent(text));
+    const items = await res.json();
+
+    let html = "";
+    for (const item of items) {
+      html +=
+        "<tr>" +
+        "<td>" +
+        esc(item.sku) +
+        "</td>" +
+        "<td>" +
+        esc(item.name) +
+        "</td>" +
+        "<td>" +
+        item.quantity +
+        "</td>" +
+        '<td><button class="btn btn-sm btn-outline-primary" data-sku="' +
+        esc(item.sku) +
+        '">Order</button></td>' +
+        "</tr>";
+    }
+    if (items.length === 0) {
+      html = '<tr><td colspan="4" class="text-muted">No items found.</td></tr>';
+    }
+    document.getElementById("items").innerHTML = html;
+  }
+
+  // clicking Order in the table fills the SKU box
+  document.getElementById("items").addEventListener("click", function (e) {
+    const sku = e.target.getAttribute("data-sku");
+    if (sku) document.getElementById("sku").value = sku;
+  });
+
+  document.getElementById("search").addEventListener("input", loadItems);
+
+  document
+    .getElementById("order-btn")
+    .addEventListener("click", async function () {
+      const box = document.getElementById("order-result");
+
+      const body = {
+        buyer_id: document.getElementById("buyer").value,
+        sku: document.getElementById("sku").value,
+        quantity: Number(document.getElementById("qty").value),
+        // a new key for every click. Retrying the same order would reuse its key.
+        idempotency_key: crypto.randomUUID(),
+      };
+
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+
+      if (data.status === "CONFIRMED") {
+        box.innerHTML =
+          '<div class="alert alert-success">Order confirmed (#' +
+          data.order_id +
+          ").</div>";
+      } else if (data.status === "REJECTED_INSUFFICIENT_STOCK") {
+        box.innerHTML =
+          '<div class="alert alert-warning">Sorry, not enough stock. ' +
+          esc(data.reason) +
+          "</div>";
+      } else if (data.status === "SYNC_FAILED") {
+        box.innerHTML =
+          '<div class="alert alert-danger">We could not process this order. Our team has been alerted. ' +
+          esc(data.reason) +
+          "</div>";
+      } else {
+        box.innerHTML =
+          '<div class="alert alert-danger">' + esc(data.error) + "</div>";
+      }
+
+      loadItems(); // refresh the stock numbers
+    });
+
+  loadItems();
+</script>
+{% endblock %}

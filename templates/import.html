@@ -1,0 +1,72 @@
+{% extends "base.html" %} {% block title %}Import{% endblock %} {% block content
+%}
+<h2 class="mb-3">Import stock file</h2>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <p class="text-muted">
+      Upload a CSV with the columns: sku, item_name, quantity, last_updated.
+      Every row will be marked unchanged, corrected, merged or rejected.
+    </p>
+    <input type="file" id="file" accept=".csv" class="form-control mb-3" />
+    <button id="upload-btn" class="btn btn-primary">Upload and import</button>
+  </div>
+</div>
+
+<div id="result"></div>
+{% endblock %} {% block scripts %}
+<script>
+  document
+    .getElementById("upload-btn")
+    .addEventListener("click", async function () {
+      const fileInput = document.getElementById("file");
+      const result = document.getElementById("result");
+
+      if (fileInput.files.length === 0) {
+        result.innerHTML =
+          '<div class="alert alert-warning">Pick a CSV file first.</div>';
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      result.innerHTML = '<div class="text-muted">Importing...</div>';
+      const res = await fetch("/api/import", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        result.innerHTML =
+          '<div class="alert alert-danger">' + esc(data.error) + "</div>";
+        return;
+      }
+
+      const c = data.counts;
+      result.innerHTML =
+        '<div class="alert alert-success">Import finished. Batch ' +
+        esc(data.batch_id) +
+        "</div>" +
+        '<table class="table table-bordered bg-white" style="max-width: 400px">' +
+        "<tr><td>Imported unchanged</td><td>" +
+        c.UNCHANGED +
+        "</td></tr>" +
+        "<tr><td>Corrected and imported</td><td>" +
+        c.CORRECTED +
+        "</td></tr>" +
+        "<tr><td>Merged into another SKU</td><td>" +
+        c.MERGED +
+        "</td></tr>" +
+        "<tr><td>Rejected</td><td>" +
+        c.REJECTED +
+        "</td></tr>" +
+        '<tr class="table-dark"><td>Total</td><td>' +
+        data.total +
+        "</td></tr>" +
+        "</table>" +
+        '<a href="/exceptions" class="btn btn-outline-secondary">See the rejected rows</a>';
+    });
+</script>
+{% endblock %}

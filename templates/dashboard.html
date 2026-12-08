@@ -1,0 +1,93 @@
+{% extends "base.html" %} {% block title %}Dashboard{% endblock %} {% block
+content %}
+<h2 class="mb-3">Dashboard</h2>
+
+<div id="import-box" class="card mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Latest import</h5>
+    <div id="import-content" class="text-muted">Loading...</div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col-md-4 mb-3">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Items in stock</h5>
+        <p class="display-6" id="items">-</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8 mb-3">
+    <div class="card">
+      <div class="card-body">
+        <h5 class="card-title">Orders</h5>
+        <div class="d-flex gap-4" id="orders"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  async function loadSummary() {
+    const res = await fetch("/api/summary");
+    const data = await res.json();
+
+    document.getElementById("items").textContent = data.items_in_stock;
+
+    const box = document.getElementById("import-content");
+    if (data.import === null) {
+      box.innerHTML = 'No import yet. <a href="/import">Upload a CSV</a>.';
+    } else {
+      const c = data.import.counts;
+      const badge = data.import.balanced
+        ? '<span class="badge bg-success">balanced</span>'
+        : '<span class="badge bg-danger">NOT balanced</span>';
+      box.innerHTML =
+        '<div class="d-flex gap-4 mb-2">' +
+        '<div><div class="h3 mb-0">' +
+        c.UNCHANGED +
+        "</div>unchanged</div>" +
+        '<div><div class="h3 mb-0">' +
+        c.CORRECTED +
+        "</div>corrected</div>" +
+        '<div><div class="h3 mb-0">' +
+        c.MERGED +
+        "</div>merged</div>" +
+        '<div><div class="h3 mb-0">' +
+        c.REJECTED +
+        "</div>rejected</div>" +
+        "</div>" +
+        "<div>" +
+        c.UNCHANGED +
+        " + " +
+        c.CORRECTED +
+        " + " +
+        c.MERGED +
+        " + " +
+        c.REJECTED +
+        " = <strong>" +
+        data.import.total +
+        "</strong> of " +
+        data.import.rows_in_file +
+        " rows in the file " +
+        badge +
+        "</div>";
+    }
+
+    const o = data.orders;
+    document.getElementById("orders").innerHTML =
+      '<div><div class="h3 mb-0">' +
+      o.CONFIRMED +
+      "</div>confirmed</div>" +
+      '<div><div class="h3 mb-0">' +
+      o.REJECTED_INSUFFICIENT_STOCK +
+      "</div>sold out</div>" +
+      '<div><div class="h3 mb-0">' +
+      o.SYNC_FAILED +
+      "</div>sync failed</div>";
+  }
+
+  loadSummary();
+</script>
+{% endblock %}

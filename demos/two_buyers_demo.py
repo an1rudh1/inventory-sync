@@ -3,9 +3,11 @@ import uuid
 
 import requests
 
-from db import get_connection
+from db import get_connection, init_db
 
-URL = "http://127.0.0.1:5000/api/orders"
+URL = "http://127.0.0.1:8000/api/orders"
+
+init_db() 
 
 # demo setup: put exactly one unit of HW-LAST on the shelf
 conn = get_connection()
